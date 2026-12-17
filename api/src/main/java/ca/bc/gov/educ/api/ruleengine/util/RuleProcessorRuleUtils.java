@@ -1,5 +1,6 @@
 package ca.bc.gov.educ.api.ruleengine.util;
 
+import ca.bc.gov.educ.api.ruleengine.dto.RuleProcessorData;
 import ca.bc.gov.educ.api.ruleengine.dto.StudentAssessment;
 import ca.bc.gov.educ.api.ruleengine.dto.StudentCourse;
 import org.apache.commons.lang3.SerializationUtils;
@@ -10,8 +11,10 @@ import java.io.Serializable;
 import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -23,6 +26,21 @@ public class RuleProcessorRuleUtils {
     private RuleProcessorRuleUtils() {}
 
     private static final Logger logger = LoggerFactory.getLogger(RuleProcessorRuleUtils.class);
+
+    public static void sortElectives(List<StudentCourse> courses, RuleProcessorData data) {
+        Comparator<StudentCourse> completedFirst = Comparator.comparing(StudentCourse::isProjected);
+        if (data.isProjected() && data.getGradProgram() != null
+                && "1950".equals(data.getGradProgram().getProgramCode())
+                && data.getGradStatus() != null && data.getGradStatus().getAdultStartDate() != null) {
+            // A carry-forward course must not displace a projected course needed for the adult minimum.
+            LocalDate start = data.getGradStatus().getAdultStartDate();
+            Comparator<StudentCourse> afterStartFirst = Comparator.comparing(course ->
+                    !RuleEngineApiUtils.parseLocalDate(course.getSessionDate() + "/01", DATE_FORMAT).isAfter(start));
+            courses.sort(afterStartFirst.thenComparing(completedFirst));
+        } else {
+            courses.sort(completedFirst);
+        }
+    }
 
     public static List<StudentCourse> getUniqueStudentCourses(List<StudentCourse> studentCourses, boolean projected) {
          
