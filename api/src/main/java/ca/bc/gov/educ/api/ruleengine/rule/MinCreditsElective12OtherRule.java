@@ -11,7 +11,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -50,7 +49,7 @@ public class MinCreditsElective12OtherRule implements Rule {
 			return ruleProcessorData;
 		}
 
-		studentCourses.sort(Comparator.comparing(StudentCourse::isProjected));
+		RuleProcessorRuleUtils.sortElectives(studentCourses, ruleProcessorData);
 
 		List<String> socialStudiesCourseCodeList = ruleProcessorData.getCourseRequirements().stream().filter(cr -> "502".equals(cr.getRuleCode().getCourseRequirementCode())).map(CourseRequirement::getCourseCode).collect(Collectors.toList());
 		if (socialStudiesCourseCodeList.isEmpty()) {
